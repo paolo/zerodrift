@@ -11,7 +11,7 @@ struct ContentView: View {
     var body: some View {
         TabView {
             Tab("Today", systemImage: "calendar.day.timeline.left") {
-                Text("Today")
+                TodayView()
             }
             Tab("Past", systemImage: "calendar.badge.checkmark") {
                 Text("Past")
