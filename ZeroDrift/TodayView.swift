@@ -7,16 +7,11 @@
 
 import SwiftUI
 
-struct DailyTask: Identifiable {
-    let id = UUID()
-    var title: String
-    var isCompleted: Bool = false
-}
-
 struct TodayView: View {
     @State private var tasks: [DailyTask] = []
     @State private var newTaskTitle: String = ""
     @State private var isAddingTask: Bool = false
+    @State private var currentMessage: String = ""
 
     private let maxTasks = 3
 
@@ -31,13 +26,31 @@ struct TodayView: View {
 
                 Spacer()
 
-                if tasks.count < maxTasks {
-                    addTaskButton
-                }
+                motivationalMessageView
             }
             .navigationTitle("Today")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if tasks.count < maxTasks {
+                        Button(action: {
+                            isAddingTask = true
+                        }) {
+                            Image(systemName: "plus")
+                        }
+                    }
+                }
+            }
             .sheet(isPresented: $isAddingTask) {
                 addTaskSheet
+            }
+            .onAppear {
+                updateMotivationalMessage()
+            }
+            .onChange(of: tasks.count) { _, _ in
+                updateMotivationalMessage()
+            }
+            .onChange(of: tasks.filter({ $0.isCompleted }).count) { _, _ in
+                updateMotivationalMessage()
             }
         }
     }
@@ -53,12 +66,6 @@ struct TodayView: View {
             Text("No tasks yet")
                 .font(.title2)
                 .fontWeight(.semibold)
-
-            Text("Add up to \(maxTasks) tasks to make progress today")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
 
             Spacer()
         }
@@ -99,26 +106,20 @@ struct TodayView: View {
         .listStyle(.plain)
     }
 
-    private var addTaskButton: some View {
-        VStack {
-            Button(action: {
-                isAddingTask = true
-            }) {
-                Label("Add Task", systemImage: "plus.circle.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.accentColor)
-                    .foregroundStyle(.white)
-                    .cornerRadius(12)
-            }
-            .padding()
+    private var motivationalMessageView: some View {
+        VStack(spacing: 12) {
+            Text(currentMessage)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 20)
 
             if tasks.count > 0 {
                 Text("\(tasks.count) of \(maxTasks) tasks")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .padding(.bottom, 8)
             }
         }
     }
@@ -173,6 +174,16 @@ struct TodayView: View {
         withAnimation {
             tasks.remove(atOffsets: offsets)
         }
+    }
+
+    private func updateMotivationalMessage() {
+        let completedCount = tasks.filter { $0.isCompleted }.count
+        let state = MotivationalMessageProvider.determineState(
+            totalTasks: tasks.count,
+            completedTasks: completedCount,
+            maxTasks: maxTasks
+        )
+        currentMessage = MotivationalMessageProvider.getMessage(for: state)
     }
 }
 
