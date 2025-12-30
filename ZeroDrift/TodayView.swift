@@ -12,8 +12,13 @@ struct TodayView: View {
     @State private var newTaskTitle: String = ""
     @State private var isAddingTask: Bool = false
     @State private var currentMessage: String = ""
+    @State private var progressViewStyle: ProgressViewStyle = .ring
 
     private let maxTasks = 3
+
+    private var completedTasksCount: Int {
+        tasks.filter { $0.isCompleted }.count
+    }
 
     var body: some View {
         NavigationStack {
@@ -49,7 +54,7 @@ struct TodayView: View {
             .onChange(of: tasks.count) { _, _ in
                 updateMotivationalMessage()
             }
-            .onChange(of: tasks.filter({ $0.isCompleted }).count) { _, _ in
+            .onChange(of: completedTasksCount) { _, _ in
                 updateMotivationalMessage()
             }
         }
@@ -107,20 +112,22 @@ struct TodayView: View {
     }
 
     private var motivationalMessageView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 20) {
+            if completedTasksCount > 0 {
+                TaskProgressView(
+                    completedTasks: completedTasksCount,
+                    totalTasks: tasks.count,
+                    style: progressViewStyle
+                )
+                .padding(.bottom, 8)
+            }
+
             Text(currentMessage)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
-                .padding(.vertical, 20)
-
-            if tasks.count > 0 {
-                Text("\(tasks.count) of \(maxTasks) tasks")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .padding(.bottom, 8)
-            }
+                .padding(.bottom, 24)
         }
     }
 
@@ -177,10 +184,9 @@ struct TodayView: View {
     }
 
     private func updateMotivationalMessage() {
-        let completedCount = tasks.filter { $0.isCompleted }.count
         let state = MotivationalMessageProvider.determineState(
             totalTasks: tasks.count,
-            completedTasks: completedCount,
+            completedTasks: completedTasksCount,
             maxTasks: maxTasks
         )
         currentMessage = MotivationalMessageProvider.getMessage(for: state)
