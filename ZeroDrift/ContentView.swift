@@ -15,7 +15,7 @@ struct ContentView: View {
                     TodayView()
                 }
                 Tab("History", systemImage: "calendar.badge.checkmark") {
-                    Text("History")
+                    HistoryView()
                 }
             }
             Tab("Settings", systemImage: "gear") {

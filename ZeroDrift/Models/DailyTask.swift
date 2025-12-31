@@ -8,7 +8,7 @@
 import Foundation
 
 struct DailyTask: Identifiable {
-    let id = UUID()
+    let id: UUID
     var title: String
     var createdAt: Date
     var completedAt: Date?
