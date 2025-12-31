@@ -12,12 +12,16 @@ struct TodayView: View {
     @State private var newTaskTitle: String = ""
     @State private var isAddingTask: Bool = false
     @State private var currentMessage: String = ""
-    @State private var progressViewStyle: ProgressViewStyle = .ring
+    @AppStorage("progressViewStyle") private var progressStyleRaw: String = UserSettings.defaultProgressStyle.rawValue
 
     private let maxTasks = 3
 
     private var completedTasksCount: Int {
         tasks.filter { $0.isCompleted }.count
+    }
+
+    private var progressViewStyle: ProgressViewStyle {
+        ProgressViewStyle(rawValue: progressStyleRaw) ?? .ring
     }
 
     var body: some View {
