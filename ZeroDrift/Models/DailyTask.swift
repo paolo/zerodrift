@@ -10,5 +10,25 @@ import Foundation
 struct DailyTask: Identifiable {
     let id = UUID()
     var title: String
-    var isCompleted: Bool = false
+    var createdAt: Date
+    var completedAt: Date?
+
+    // Computed property for compatibility with existing code
+    var isCompleted: Bool {
+        get { completedAt != nil }
+        set {
+            if newValue {
+                completedAt = Date()
+            } else {
+                completedAt = nil
+            }
+        }
+    }
+
+    init(id: UUID = UUID(), title: String, createdAt: Date = Date(), completedAt: Date? = nil) {
+        self.id = id
+        self.title = title
+        self.createdAt = createdAt
+        self.completedAt = completedAt
+    }
 }

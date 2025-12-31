@@ -6,13 +6,18 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct TodayView: View {
+    @Environment(\.modelContext) private var modelContext
     @State private var tasks: [DailyTask] = []
     @State private var newTaskTitle: String = ""
     @State private var isAddingTask: Bool = false
     @State private var currentMessage: String = ""
     @AppStorage("progressViewStyle") private var progressStyleRaw: String = UserSettings.defaultProgressStyle.rawValue
+    @AppStorage("carryOverIncompleteTasks") private var carryOverIncompleteTasks: Bool = UserSettings.defaultCarryOver
+    @AppStorage("dailyResetHour") private var dailyResetHour: Int = UserSettings.defaultResetHour
+    @AppStorage("dailyResetMinute") private var dailyResetMinute: Int = UserSettings.defaultResetMinute
 
     private let maxTasks = 3
 
@@ -53,6 +58,7 @@ struct TodayView: View {
                 addTaskSheet
             }
             .onAppear {
+                checkAndPerformResetIfNeeded()
                 updateMotivationalMessage()
             }
             .onChange(of: tasks.count) { _, _ in
@@ -194,6 +200,18 @@ struct TodayView: View {
             maxTasks: maxTasks
         )
         currentMessage = MotivationalMessageProvider.getMessage(for: state)
+    }
+
+    private func checkAndPerformResetIfNeeded() {
+        if TaskManager.shouldPerformReset(resetHour: dailyResetHour, resetMinute: dailyResetMinute) {
+            withAnimation {
+                tasks = TaskManager.performReset(
+                    tasks: tasks,
+                    carryOverIncomplete: carryOverIncompleteTasks,
+                    modelContext: modelContext
+                )
+            }
+        }
     }
 }
 
