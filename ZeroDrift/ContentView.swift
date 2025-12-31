@@ -10,14 +10,16 @@ import SwiftUI
 struct ContentView: View {
     var body: some View {
         TabView {
-            Tab("Today", systemImage: "calendar.day.timeline.left") {
-                TodayView()
-            }
-            Tab("Past", systemImage: "calendar.badge.checkmark") {
-                Text("Past")
+            TabSection("Views") {
+                Tab("Today", systemImage: "calendar.day.timeline.left") {
+                    TodayView()
+                }
+                Tab("History", systemImage: "calendar.badge.checkmark") {
+                    Text("History")
+                }
             }
             Tab("Settings", systemImage: "gear") {
-                Text("Today")
+                SettingsView()
             }
         }
     }

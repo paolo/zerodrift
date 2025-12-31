@@ -134,7 +134,7 @@ struct TodayView: View {
     private var addTaskSheet: some View {
         NavigationStack {
             VStack {
-                TextField("What do you want to accomplish?", text: $newTaskTitle, axis: .vertical)
+                TextField("What do you want to accomplish today?", text: $newTaskTitle, axis: .vertical)
                     .textFieldStyle(.plain)
                     .padding()
                     .background(Color(.systemGray6))
