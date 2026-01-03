@@ -83,7 +83,7 @@ struct HistoryView: View {
                         }
                         .pickerStyle(.inline)
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Image(systemName: "ellipsis")
                     }
                     .onChange(of: selectedRange) { _, _ in
                         tasksToShow = 20 // Reset pagination when filter changes

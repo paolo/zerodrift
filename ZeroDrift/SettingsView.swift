@@ -127,19 +127,10 @@ struct SettingsView: View {
                 Text("1.0.0")
                     .foregroundStyle(.secondary)
             }
-
-            Link(destination: URL(string: "https://github.com")!) {
-                HStack {
-                    Text("Send Feedback")
-                    Spacer()
-                    Image(systemName: "arrow.up.right.square")
-                        .foregroundStyle(.secondary)
-                }
-            }
         } header: {
             Text("About")
         } footer: {
-            Text("Zero Drift - A simple, progress-oriented task list. Focus on what matters, three tasks at a time.")
+            Text("Zero Drift - A simple, progress-oriented task list. Focus on what matters.")
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)

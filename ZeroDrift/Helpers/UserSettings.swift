@@ -28,7 +28,7 @@ struct UserSettings {
     // MARK: - Default Values
 
     static let defaultProgressStyle: ProgressViewStyle = .ring
-    static let defaultCarryOver: Bool = false
+    static let defaultCarryOver: Bool = true
     static let defaultResetHour: Int = 0  // Midnight
     static let defaultResetMinute: Int = 0
     static let defaultNotificationsEnabled: Bool = false
