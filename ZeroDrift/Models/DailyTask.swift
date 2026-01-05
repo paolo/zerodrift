@@ -6,9 +6,11 @@
 //
 
 import Foundation
+import SwiftData
 
-struct DailyTask: Identifiable {
-    let id: UUID
+@Model
+class DailyTask {
+    var id: UUID
     var title: String
     var createdAt: Date
     var completedAt: Date?

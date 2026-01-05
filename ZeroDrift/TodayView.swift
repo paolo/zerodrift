@@ -10,7 +10,7 @@ import SwiftData
 
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
-    @State private var tasks: [DailyTask] = []
+    @Query(sort: \DailyTask.createdAt) private var tasks: [DailyTask]
     @State private var newTaskTitle: String = ""
     @State private var isAddingTask: Bool = false
     @State private var currentMessage: String = ""
@@ -88,11 +88,11 @@ struct TodayView: View {
 
     private var taskListView: some View {
         List {
-            ForEach($tasks) { $task in
+            ForEach(tasks) { task in
                 HStack(spacing: 16) {
                     Button(action: {
                         withAnimation(.spring(response: 0.3)) {
-                            task.isCompleted.toggle()
+                            toggleTaskCompletion(task)
                         }
                     }) {
                         Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
@@ -112,7 +112,7 @@ struct TodayView: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     withAnimation(.spring(response: 0.3)) {
-                        task.isCompleted.toggle()
+                        toggleTaskCompletion(task)
                     }
                 }
             }
@@ -180,7 +180,9 @@ struct TodayView: View {
         guard !trimmedTitle.isEmpty, tasks.count < maxTasks else { return }
 
         withAnimation {
-            tasks.append(DailyTask(title: trimmedTitle))
+            let newTask = DailyTask(title: trimmedTitle)
+            modelContext.insert(newTask)
+            try? modelContext.save()
         }
 
         newTaskTitle = ""
@@ -189,8 +191,16 @@ struct TodayView: View {
 
     private func deleteTasks(at offsets: IndexSet) {
         withAnimation {
-            tasks.remove(atOffsets: offsets)
+            for index in offsets {
+                modelContext.delete(tasks[index])
+            }
+            try? modelContext.save()
         }
+    }
+
+    private func toggleTaskCompletion(_ task: DailyTask) {
+        task.isCompleted.toggle()
+        try? modelContext.save()
     }
 
     private func updateMotivationalMessage() {
@@ -205,7 +215,7 @@ struct TodayView: View {
     private func checkAndPerformResetIfNeeded() {
         if TaskManager.shouldPerformReset(resetHour: dailyResetHour, resetMinute: dailyResetMinute) {
             withAnimation {
-                tasks = TaskManager.performReset(
+                TaskManager.performReset(
                     tasks: tasks,
                     carryOverIncomplete: carryOverIncompleteTasks,
                     modelContext: modelContext

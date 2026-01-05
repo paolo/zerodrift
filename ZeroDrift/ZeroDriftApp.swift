@@ -17,9 +17,9 @@ struct ZeroDriftApp: App {
 
     init() {
         do {
-            // Configure SwiftData with ArchivedTask model
+            // Configure SwiftData with DailyTask and ArchivedTask models
             modelContainer = try ModelContainer(
-                for: ArchivedTask.self,
+                for: DailyTask.self, ArchivedTask.self,
                 configurations: ModelConfiguration(isStoredInMemoryOnly: false)
             )
         } catch {

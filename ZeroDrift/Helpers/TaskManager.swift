@@ -35,7 +35,7 @@ class TaskManager {
         tasks: [DailyTask],
         carryOverIncomplete: Bool,
         modelContext: ModelContext
-    ) -> [DailyTask] {
+    ) {
 
         // Separate completed and incomplete tasks
         let completedTasks = tasks.filter { $0.isCompleted }
@@ -47,22 +47,27 @@ class TaskManager {
             modelContext.insert(archivedTask)
         }
 
+        // Delete completed tasks from DailyTask
+        for task in completedTasks {
+            modelContext.delete(task)
+        }
+
+        // Delete incomplete tasks if not carrying over
+        if !carryOverIncomplete {
+            for task in incompleteTasks {
+                modelContext.delete(task)
+            }
+        }
+
         // Save SwiftData changes
         do {
             try modelContext.save()
         } catch {
-            print("Error saving archived tasks: \(error)")
+            print("Error saving changes during reset: \(error)")
         }
 
         // Update last reset date
         saveLastResetDate(Date())
-
-        // Return tasks for next day based on carry-over setting
-        if carryOverIncomplete {
-            return incompleteTasks
-        } else {
-            return []
-        }
     }
 
     // MARK: - Last Reset Date Management
