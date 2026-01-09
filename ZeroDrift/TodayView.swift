@@ -14,7 +14,10 @@ struct TodayView: View {
     @State private var newTaskTitle: String = ""
     @State private var isAddingTask: Bool = false
     @State private var currentMessage: String = ""
+    @State private var editingTaskId: DailyTask.ID? = nil
+    @State private var editingTaskTitle: String = ""
     @FocusState private var isTextFieldFocused: Bool
+    @FocusState private var editingFocusedTaskId: DailyTask.ID?
     @AppStorage("progressViewStyle") private var progressStyleRaw: String = UserSettings.defaultProgressStyle.rawValue
     @AppStorage("carryOverIncompleteTasks") private var carryOverIncompleteTasks: Bool = UserSettings.defaultCarryOver
     @AppStorage("dailyResetHour") private var dailyResetHour: Int = UserSettings.defaultResetHour
@@ -59,6 +62,13 @@ struct TodayView: View {
                     addTask()
                 }
             }
+            .onChange(of: editingFocusedTaskId) { _, focusedId in
+                if focusedId == nil, let taskId = editingTaskId {
+                    if let task = tasks.first(where: { $0.id == taskId }) {
+                        saveEditingTask(task)
+                    }
+                }
+            }
         }
     }
 
@@ -101,22 +111,56 @@ struct TodayView: View {
                     }
                     .buttonStyle(.plain)
 
-                    Text(task.title)
-                        .font(.body)
-                        .strikethrough(task.isCompleted)
-                        .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                    if editingTaskId == task.id {
+                        TextField("Task", text: $editingTaskTitle)
+                            .font(.body)
+                            .focused($editingFocusedTaskId, equals: task.id)
+                            .submitLabel(.done)
+                            .onChange(of: editingTaskTitle) { _, newValue in
+                                if newValue.count > 150 {
+                                    editingTaskTitle = String(newValue.prefix(150))
+                                }
+                            }
+                            .onSubmit {
+                                saveEditingTask(task)
+                            }
+                            .onAppear {
+                                editingFocusedTaskId = task.id
+                            }
+                    } else {
+                        Text(task.title)
+                            .font(.body)
+                            .strikethrough(task.isCompleted)
+                            .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                    }
 
                     Spacer()
                 }
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    withAnimation(.spring(response: 0.3)) {
-                        toggleTaskCompletion(task)
+                    if editingTaskId != task.id {
+                        withAnimation(.spring(response: 0.3)) {
+                            toggleTaskCompletion(task)
+                        }
                     }
                 }
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    Button(role: .destructive) {
+                        deleteTask(task)
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                }
+                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                    Button {
+                        startEditingTask(task)
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    .tint(.blue)
+                }
             }
-            .onDelete(perform: deleteTasks)
 
             // Inline new task row
             if tasks.count < maxTasks {
@@ -126,9 +170,10 @@ struct TodayView: View {
                         .foregroundStyle(.secondary)
 
                     if isAddingTask {
-                        TextField("What do you want to accomplish today?", text: $newTaskTitle)
+                        TextField("Add a task for today", text: $newTaskTitle)
                             .font(.body)
                             .focused($isTextFieldFocused)
+                            .submitLabel(.done)
                             .onChange(of: newTaskTitle) { _, newValue in
                                 if newValue.count > 150 {
                                     newTaskTitle = String(newValue.prefix(150))
@@ -198,11 +243,37 @@ struct TodayView: View {
         }
     }
 
-    private func deleteTasks(at offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(tasks[index])
+    private func startEditingTask(_ task: DailyTask) {
+        editingTaskId = task.id
+        editingTaskTitle = task.title
+    }
+
+    private func saveEditingTask(_ task: DailyTask) {
+        let trimmedTitle = editingTaskTitle.trimmingCharacters(in: .whitespaces)
+
+        // Reset editing state
+        editingTaskId = nil
+        editingTaskTitle = ""
+        editingFocusedTaskId = nil
+
+        // If empty, delete the task
+        if trimmedTitle.isEmpty {
+            withAnimation {
+                modelContext.delete(task)
+                try? modelContext.save()
             }
+        } else if trimmedTitle != task.title {
+            // Only save if changed
+            withAnimation {
+                task.title = trimmedTitle
+                try? modelContext.save()
+            }
+        }
+    }
+
+    private func deleteTask(_ task: DailyTask) {
+        withAnimation {
+            modelContext.delete(task)
             try? modelContext.save()
         }
     }
