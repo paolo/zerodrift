@@ -14,6 +14,7 @@ struct TodayView: View {
     @State private var newTaskTitle: String = ""
     @State private var isAddingTask: Bool = false
     @State private var currentMessage: String = ""
+    @FocusState private var isTextFieldFocused: Bool
     @AppStorage("progressViewStyle") private var progressStyleRaw: String = UserSettings.defaultProgressStyle.rawValue
     @AppStorage("carryOverIncompleteTasks") private var carryOverIncompleteTasks: Bool = UserSettings.defaultCarryOver
     @AppStorage("dailyResetHour") private var dailyResetHour: Int = UserSettings.defaultResetHour
@@ -32,7 +33,7 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if tasks.isEmpty {
+                if tasks.isEmpty && !isAddingTask {
                     emptyStateView
                 } else {
                     taskListView
@@ -43,20 +44,6 @@ struct TodayView: View {
                 motivationalMessageView
             }
             .navigationTitle("Today")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if tasks.count < maxTasks {
-                        Button(action: {
-                            isAddingTask = true
-                        }) {
-                            Image(systemName: "plus")
-                        }
-                    }
-                }
-            }
-            .sheet(isPresented: $isAddingTask) {
-                addTaskSheet
-            }
             .onAppear {
                 checkAndPerformResetIfNeeded()
                 updateMotivationalMessage()
@@ -66,6 +53,11 @@ struct TodayView: View {
             }
             .onChange(of: completedTasksCount) { _, _ in
                 updateMotivationalMessage()
+            }
+            .onChange(of: isTextFieldFocused) { _, isFocused in
+                if !isFocused && isAddingTask {
+                    addTask()
+                }
             }
         }
     }
@@ -82,7 +74,15 @@ struct TodayView: View {
                 .font(.title2)
                 .fontWeight(.semibold)
 
+            Text("Tap to add your first task")
+                .font(.body)
+                .foregroundStyle(.secondary)
+
             Spacer()
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            isAddingTask = true
         }
     }
 
@@ -117,6 +117,40 @@ struct TodayView: View {
                 }
             }
             .onDelete(perform: deleteTasks)
+
+            // Inline new task row
+            if tasks.count < maxTasks {
+                HStack(spacing: 16) {
+                    Image(systemName: "circle")
+                        .font(.system(size: 24))
+                        .foregroundStyle(.secondary)
+
+                    if isAddingTask {
+                        TextField("What do you want to accomplish today?", text: $newTaskTitle)
+                            .font(.body)
+                            .focused($isTextFieldFocused)
+                            .onSubmit {
+                                addTask()
+                            }
+                            .onAppear {
+                                isTextFieldFocused = true
+                            }
+                    } else {
+                        Text("Add Task")
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+                }
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if !isAddingTask {
+                        isAddingTask = true
+                    }
+                }
+            }
         }
         .listStyle(.plain)
     }
@@ -141,42 +175,15 @@ struct TodayView: View {
         }
     }
 
-    private var addTaskSheet: some View {
-        NavigationStack {
-            VStack {
-                TextField("What do you want to accomplish today?", text: $newTaskTitle, axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(12)
-                    .padding()
-
-                Spacer()
-            }
-            .navigationTitle("New Task")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        newTaskTitle = ""
-                        isAddingTask = false
-                    }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        addTask()
-                    }
-                    .fontWeight(.semibold)
-                    .disabled(newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-        }
-        .presentationDetents([.medium])
-    }
-
     private func addTask() {
         let trimmedTitle = newTaskTitle.trimmingCharacters(in: .whitespaces)
+
+        // Reset state
+        newTaskTitle = ""
+        isAddingTask = false
+        isTextFieldFocused = false
+
+        // Only create task if title is not empty
         guard !trimmedTitle.isEmpty, tasks.count < maxTasks else { return }
 
         withAnimation {
@@ -184,9 +191,6 @@ struct TodayView: View {
             modelContext.insert(newTask)
             try? modelContext.save()
         }
-
-        newTaskTitle = ""
-        isAddingTask = false
     }
 
     private func deleteTasks(at offsets: IndexSet) {
