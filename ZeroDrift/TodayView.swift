@@ -129,6 +129,11 @@ struct TodayView: View {
                         TextField("What do you want to accomplish today?", text: $newTaskTitle)
                             .font(.body)
                             .focused($isTextFieldFocused)
+                            .onChange(of: newTaskTitle) { _, newValue in
+                                if newValue.count > 150 {
+                                    newTaskTitle = String(newValue.prefix(150))
+                                }
+                            }
                             .onSubmit {
                                 addTask()
                             }
