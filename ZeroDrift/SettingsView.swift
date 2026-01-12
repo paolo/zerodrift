@@ -11,6 +11,7 @@ struct SettingsView: View {
 
     // MARK: - AppStorage
 
+    @AppStorage("maxDailyTasks") private var maxDailyTasks: Int = UserSettings.defaultMaxDailyTasks
     @AppStorage("progressViewStyle") private var progressStyleRaw: String = UserSettings.defaultProgressStyle.rawValue
     @AppStorage("carryOverIncompleteTasks") private var carryOverIncompleteTasks: Bool = UserSettings.defaultCarryOver
     @AppStorage("dailyResetHour") private var dailyResetHour: Int = UserSettings.defaultResetHour
@@ -36,6 +37,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                taskLimitSection
                 appearanceSection
                 tasksSection
                 notificationsSection
@@ -49,6 +51,16 @@ struct SettingsView: View {
     }
 
     // MARK: - Sections
+
+    private var taskLimitSection: some View {
+        Section {
+            Stepper("Maximum Daily Tasks: \(maxDailyTasks)", value: $maxDailyTasks, in: 3...10)
+        } header: {
+            Text("Task Limit")
+        } footer: {
+            Text("Set the maximum number of tasks you can add each day (3-10 tasks).")
+        }
+    }
 
     private var appearanceSection: some View {
         Section {

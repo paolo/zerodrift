@@ -16,6 +16,7 @@ struct UserSettings {
     // MARK: - Storage Keys
 
     private enum Keys {
+        static let maxDailyTasks = "maxDailyTasks"
         static let progressStyle = "progressViewStyle"
         static let carryOverIncompleteTasks = "carryOverIncompleteTasks"
         static let dailyResetHour = "dailyResetHour"
@@ -27,6 +28,7 @@ struct UserSettings {
 
     // MARK: - Default Values
 
+    static let defaultMaxDailyTasks: Int = 3
     static let defaultProgressStyle: ProgressViewStyle = .ring
     static let defaultCarryOver: Bool = true
     static let defaultResetHour: Int = 0  // Midnight

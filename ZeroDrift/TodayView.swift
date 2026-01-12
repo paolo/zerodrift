@@ -18,12 +18,11 @@ struct TodayView: View {
     @State private var editingTaskTitle: String = ""
     @FocusState private var isTextFieldFocused: Bool
     @FocusState private var editingFocusedTaskId: DailyTask.ID?
+    @AppStorage("maxDailyTasks") private var maxTasks: Int = UserSettings.defaultMaxDailyTasks
     @AppStorage("progressViewStyle") private var progressStyleRaw: String = UserSettings.defaultProgressStyle.rawValue
     @AppStorage("carryOverIncompleteTasks") private var carryOverIncompleteTasks: Bool = UserSettings.defaultCarryOver
     @AppStorage("dailyResetHour") private var dailyResetHour: Int = UserSettings.defaultResetHour
     @AppStorage("dailyResetMinute") private var dailyResetMinute: Int = UserSettings.defaultResetMinute
-
-    private let maxTasks = 3
 
     private var completedTasksCount: Int {
         tasks.filter { $0.isCompleted }.count
